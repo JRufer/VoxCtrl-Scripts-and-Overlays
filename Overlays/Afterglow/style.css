@@ -1,0 +1,188 @@
+/* Afterglow */
+
+.dpf {
+  position: relative;
+  width: min(800px, 100vw);
+  height: 324px;
+  pointer-events: none;
+  user-select: none;
+  --dpf-white: #e1e9fa;
+  --blue: #9a8fff;
+  color: var(--dpf-white);
+  font: 400 18px/25px "Saira", "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+/* The measurement and the rendered words share exactly the same line box and width.
+   Keep the bottom edge fixed as the transcript expands above it. */
+.dpf-layout {
+  position: absolute;
+  inset: auto 40px 16px;
+}
+.dpf-layout > [data-voxctrl-live-text] {
+  visibility: hidden;
+}
+.dpf-frame {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.dpf-pill {
+  --live: 0;
+  /* VoxCtrl unmounts the overlay 450 ms after deactivation. */
+  --hold: calc(160ms * var(--voxctrl-has-live-text, 0) * var(--voxctrl-live-enabled, 1));
+  --level: var(--voxctrl-audio-level, 0);
+  --rise: calc(25px * (.32 * var(--level) + .68 * pow(var(--level), 4)));
+  position: absolute;
+  inset: auto -24px 0;
+  padding: 15px 24px 17px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgb(21 23 32 / 96%), rgb(10 11 16 / 94%));
+  backdrop-filter: blur(14px);
+  clip-path: inset(50% 0 round 20px);
+  opacity: 0;
+  transition: clip-path 240ms cubic-bezier(.45,0,.7,1) var(--hold), opacity 130ms calc(var(--hold) + 100ms);
+}
+.custom-overlay-content.active .dpf-pill {
+  --live: calc(1 - var(--voxctrl-live-final, 0));
+  clip-path: inset(0 round 20px);
+  opacity: 1;
+  transition: clip-path 350ms cubic-bezier(.22,1,.36,1), opacity 100ms;
+}
+@starting-style {
+  .custom-overlay-content.active .dpf-pill {
+    clip-path: inset(50% 0 round 20px);
+    opacity: 0;
+  }
+}
+
+/* 100cqh is the current height of the whole transcript, including overflow.
+   Animate the viewport up to seven lines, then move the words by the excess. */
+.dpf-window {
+  --limit: 7lh;
+  --viewport: calc(var(--voxctrl-live-enabled, 1) * (clamp(1lh, 100cqh, var(--limit)) + 12px));
+  height: var(--viewport);
+  min-height: var(--viewport);
+  opacity: var(--voxctrl-has-live-text, 0);
+  overflow: clip;
+  mask-image: linear-gradient(transparent 12px, #000 17px);
+  /* Grow immediately. A delayed minimum absorbs brief line-wrap corrections. */
+  transition: height 180ms ease-out, min-height 200ms ease-in-out 110ms, opacity 140ms;
+}
+@container (height > 7lh) {
+  .dpf-window {
+    mask-image: linear-gradient(transparent 12px, #0007 20px, #000b 45px, #000 87px);
+  }
+}
+/* VoxCtrl replaces both runs in place. Animate the widths of their advances
+   so existing words stay still. The total includes newly committed words. */
+@property --dpf-line { syntax: "<length>"; inherits: true; initial-value: 720px; }
+@property --dpf-confirmed { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --dpf-settling { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --dpf-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.dpf-words {
+  --dpf-line: 100cqw;
+  padding-top: 12px;
+  transform: translateY(min(0px, var(--limit) - 100cqh));
+  transition: transform calc(180ms * (1 - var(--voxctrl-live-final, 0))) ease-out;
+}
+.dpf-words, .dpf-tail {
+  display: grid;
+  grid-template-columns: max-content;
+}
+.dpf-words [aria-hidden], .dpf-track {
+  grid-area: 1 / 1;
+}
+.dpf-words [aria-hidden] {
+  white-space: nowrap;
+  height: 0;
+  visibility: hidden;
+}
+.dpf-track {
+  container-type: inline-size;
+}
+.dpf-tail {
+  --dpf-confirmed: 100cqw;
+  --dpf-settling: clamp(0px, 100cqw - var(--dpf-confirmed), var(--dpf-line));
+  transition: --dpf-confirmed calc(135ms + 115ms * var(--live)) ease-in-out;
+}
+.dpf-copy {
+  width: var(--dpf-line);
+  --dpf-end: 100cqw;
+  --incoming: clamp(0px, 100cqw - var(--dpf-end), var(--dpf-line));
+  transition: --dpf-end 210ms ease-in-out;
+}
+/* Use the same glyph mask for both runs so confirmation preserves stroke thickness. */
+.dpf-copy > span {
+  background-clip: text;
+  color: transparent;
+}
+.dpf-copy [data-voxctrl-live-committed] {
+  background-image: linear-gradient(90deg, var(--dpf-white) calc(100% - var(--dpf-settling)), var(--blue) calc(100% - .5 * var(--dpf-settling)));
+}
+.dpf-copy [data-voxctrl-live-tentative] {
+  background-color: color-mix(in srgb, var(--dpf-white), var(--blue) calc(100% * var(--live)));
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--incoming)), transparent calc(100% - .25 * var(--incoming)));
+  transition: background-color 100ms ease-out;
+}
+
+/* The light source tracks the incoming crest. A short lag matches the time
+   it takes a new sample to reach the visible edge of the waveform. */
+.dpf-pill::after {
+  --length: calc(18% + 82% * var(--level));
+  --streak: transparent, var(--blue) 36% 64%, transparent;
+  content: "";
+  position: absolute;
+  opacity: var(--live);
+  top: calc(30px - var(--rise));
+  right: 2px;
+  width: 44px;
+  height: 28px;
+  background:
+    linear-gradient(white, white) center / 2px 2px no-repeat,
+    linear-gradient(to right, var(--streak)) center / var(--length) 2px no-repeat,
+    linear-gradient(to bottom, var(--streak)) center / 2px var(--length) no-repeat;
+  transition: top 55ms linear, background-size 55ms linear, opacity 110ms ease-out;
+}
+
+/* 120 samples at 35 ms each. Hold each sample until it wraps. */
+.dpf-wave {
+  position: relative;
+  height: 34px;
+  color: color-mix(in srgb, var(--dpf-white), #ffc06d calc(100% * var(--voxctrl-processing, 0)));
+  opacity: var(--live);
+  transition: color 160ms, opacity 110ms ease-out;
+  filter: url(#dpf-envelope);
+  clip-path: inset(0 0 1px);
+  container-type: inline-size;
+  mask-image: linear-gradient(90deg, transparent, #0009 16%, #000 65%);
+}
+.dpf-wave i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  container-type: inline-size;
+  animation: dpf-sweep 4.2s linear infinite;
+  animation-delay: calc((1 - sibling-index()) * 35ms);
+}
+@keyframes dpf-sweep {
+  from { transform: translateX(calc(100cqw + 12px)); width: 4px; }
+  1.666667% { width: 2px; }
+  to { transform: translateX(-12px); width: 2px; }
+}
+.dpf-wave i::before {
+  content: "";
+  position: absolute;
+  bottom: -12px;
+  left: 0;
+  width: 7px;
+  height: calc(17px + var(--rise));
+  background: currentColor;
+}
+@container (width < 3px) {
+  .dpf-wave i::before {
+    height: 17px;
+    transition: height 0s 5s;
+  }
+}
