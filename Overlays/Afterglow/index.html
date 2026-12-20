@@ -1,0 +1,51 @@
+<div class="dpf">
+  <div class="dpf-layout">
+    <!-- The full-text hook measures wrapping. The split hooks below render the words. -->
+    <div data-voxctrl-live-text aria-hidden="true"></div>
+    <div class="dpf-frame">
+      <div class="dpf-pill">
+        <div class="dpf-wave" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <svg width="0" height="0">
+            <filter id="dpf-envelope">
+              <feGaussianBlur stdDeviation="4 5"/>
+              <feComponentTransfer result="wave">
+                <feFuncA type="linear" slope="8" intercept="-3.5"/>
+              </feComponentTransfer>
+              <!-- In each column, integrate the whole visible height and the depth from the crest. The lookup gives 4 / height. -->
+              <feFlood x="0" y="0" width="100%" height="33" result="bounds"/>
+              <feComposite in="wave" in2="bounds" operator="in" result="profile"/>
+              <feConvolveMatrix order="1 129" divisor="64" kernelMatrix="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1" edgeMode="none"/>
+              <feComponentTransfer result="scale">
+                <feFuncA type="table" tableValues="1 1 1 1 1 0.8 0.6667 0.5714 0.5 0.4444 0.4 0.3636 0.3333 0.3077 0.2857 0.2667 0.25 0.2353 0.2222 0.2105 0.2 0.1905 0.1818 0.1739 0.1667 0.16 0.1538 0.1481 0.1429 0.1379 0.1333 0.129 0.125 0.1212 0.1176 0.1143 0.1111 0.1081 0.1053 0.1026 0.1 0.0976 0.0952 0.093 0.0909 0.0889 0.087 0.0851 0.0833 0.0816 0.08 0.0784 0.0769 0.0755 0.0741 0.0727 0.0714 0.0702 0.069 0.0678 0.0667 0.0656 0.0645 0.0635 0.0625"/>
+              </feComponentTransfer>
+              <feConvolveMatrix in="profile" order="1 65" targetY="64" divisor="64" kernelMatrix="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1" edgeMode="none" result="depth"/>
+              <!-- Hold the crest colour for the first 1/17 of the height, then fade to zero at the base. -->
+              <feComposite in="depth" in2="scale" operator="arithmetic" k1="17" k4="-0.0625" result="fade"/>
+              <feComposite in="wave" in2="fade" operator="out"/>
+            </filter>
+          </svg>
+        </div>
+        <div class="dpf-window">
+          <div class="dpf-words">
+            <!-- The two unwrapped widths track the confirmation boundary and the end of the dictation. -->
+            <span data-voxctrl-live-committed aria-hidden="true"></span>
+            <div class="dpf-track">
+              <div class="dpf-tail">
+                <span data-voxctrl-live-text aria-hidden="true"></span>
+                <div class="dpf-track">
+                  <div class="dpf-copy"><span data-voxctrl-live-committed></span> <span data-voxctrl-live-tentative></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
